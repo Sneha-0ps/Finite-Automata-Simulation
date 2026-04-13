@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Finite Automata — DFA & NFA Simulator</title>
+  <link rel="stylesheet" href="style.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Alegreya+SC:wght@700&family=Inter:wght@500;600;700&family=DM+Serif+Display:ital@0;1&family=JetBrains+Mono:wght@400;600;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+</head>
+<body>
+
+<div class="app-shell">
+
+  <!-- Header -->
+  <header class="top-bar">
+    <div class="logo">
+      <span class="logo-text">Finite<strong>Automata</strong></span>
+    </div>
+    <div class="mode-tabs">
+      <button class="tab-btn active" data-mode="dfa" onclick="setMode('dfa')">DFA</button>
+      <button class="tab-btn" data-mode="nfa" onclick="setMode('nfa')">NFA</button>
+      <button class="tab-btn" data-mode="nfa-e" onclick="setMode('nfa-e')">NFA-ε</button>
+    </div>
+    <div class="header-actions">
+      <button class="btn-ghost" onclick="clearAll()">⟳ Reset</button>
+      <button class="btn-ghost" onclick="loadExample()">⚡ Example</button>
+    </div>
+  </header>
+
+  <div class="main-layout">
+
+    <!-- Left Panel: Controls -->
+    <aside class="left-panel">
+
+      <section class="panel-section">
+        <h3 class="section-label">Simulation Tools</h3>
+        <div class="tool-group">
+          <button class="tool-btn active" id="tool-state" onclick="setTool('state')" title="Add State">
+            <span class="tool-icon">◯</span> Add State
+          </button>
+          <button class="tool-btn" id="tool-transition" onclick="setTool('transition')" title="Draw Transition">
+            <span class="tool-icon">→</span> Transition
+          </button>
+          <button class="tool-btn" id="tool-select" onclick="setTool('select')" title="Select/Move">
+            <span class="tool-icon">👆</span> Select
+          </button>
+          <button class="tool-btn danger" id="tool-delete" onclick="setTool('delete')" title="Delete">
+            <span class="tool-icon" style="color:#b83232;">✕</span> Delete
+          </button>
+        </div>
+      </section>
+
+      <section class="panel-section">
+        <h3 class="section-label">Transition Properties</h3>
+        <div id="trans-props" class="props-box inactive">
+          <p class="hint-text">Click a transition to edit</p>
+        </div>
+        <div id="trans-editor" class="props-box" style="display:none">
+          <label>Symbol(s) <span class="hint">(comma-sep; use ε for epsilon)</span></label>
+          <div style="display:flex; gap:6px; align-items:center;">
+            <input type="text" id="trans-symbol-input" placeholder="0,1 or ε" style="flex:1"/>
+            <button onclick="document.getElementById('trans-symbol-input').value += 'ε'"
+              style="background:#c97c2a; color:#fff; border:none; border-radius:5px;
+              padding:8px 12px; font-family:'JetBrains Mono',monospace; font-weight:700;
+              font-size:0.9rem; cursor:pointer;">ε</button>
+          </div>
+          <button class="btn-primary" onclick="applyTransProps()">Apply</button>
+        </div>
+      </section>
+
+      <section class="panel-section">
+        <h3 class="section-label">State Properties</h3>
+        <div id="state-props" class="props-box inactive">
+          <p class="hint-text">Click a state to edit</p>
+        </div>
+        <div id="state-editor" class="props-box" style="display:none">
+          <label>Name</label>
+          <input type="text" id="state-name-input" maxlength="6" placeholder="q0"/>
+          <div class="checkbox-row">
+            <label><input type="checkbox" id="is-start" onchange="updateStateProps()"/> Start</label>
+            <label><input type="checkbox" id="is-accept" onchange="updateStateProps()"/> Accept</label>
+          </div>
+          <button class="btn-primary" onclick="applyStateProps()">Apply</button>
+        </div>
+      </section>
+
+      <section class="panel-section">
+        <h3 class="section-label">Alphabet</h3>
+        <div class="alphabet-display" id="alphabet-display">—</div>
+      </section>
+
+    </aside>
+
+    <!-- Center: Canvas -->
+    <main class="canvas-area">
+      <canvas id="automata-canvas"></canvas>
+      <div class="canvas-overlay" id="canvas-overlay"></div>
+      <div class="canvas-toolbar">
+        <span class="canvas-hint" id="canvas-hint">Click to add states • Switch to Transition tool to draw arrows</span>
+        <div class="zoom-controls">
+          <button onclick="zoom(-0.1)">−</button>
+          <span id="zoom-label">100%</span>
+          <button onclick="zoom(0.1)">+</button>
+          <button onclick="resetView()">⊡</button>
+        </div>
+      </div>
+    </main>
+
+    <!-- Right Panel: Simulation -->
+    <aside class="right-panel">
+
+      <section class="panel-section">
+        <h3 class="section-label">Simulate</h3>
+        <div class="sim-input-wrap">
+          <label>Input String</label>
+          <input type="text" id="sim-input" placeholder="e.g. 010110" class="sim-string-input"/>
+          <div class="sim-speed-row">
+            <label>Speed</label>
+            <input type="range" id="sim-speed" min="100" max="2000" value="800" step="100"/>
+            <span id="speed-label">0.8s</span>
+          </div>
+        </div>
+        <div class="sim-btn-row">
+          <button class="btn-primary big" onclick="startSimulation()">▶ Run</button>
+          <button class="btn-ghost" onclick="stepSimulation()">⏭ Step</button>
+          <button class="btn-ghost" onclick="resetSimulation()">⏹ Stop</button>
+        </div>
+      </section>
+
+      <section class="panel-section">
+        <h3 class="section-label">Simulation Trace</h3>
+        <div class="trace-box" id="trace-box">
+          <p class="hint-text">Run a simulation to see the trace</p>
+        </div>
+      </section>
+
+      <section class="panel-section">
+        <div class="result-display" id="result-display">
+          <div class="result-inner waiting">
+            <span class="result-icon">...</span>
+            <span class="result-text">Awaiting input</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel-section">
+        <h3 class="section-label">Automaton Table</h3>
+        <div class="table-wrap" id="table-wrap">
+          <p class="hint-text">Build automaton to see table</p>
+        </div>
+      </section>
+
+    </aside>
+  </div>
+
+  <!-- Transition Modal -->
+  <div class="modal-overlay" id="modal-overlay" onclick="closeModal()">
+    <div class="modal" onclick="event.stopPropagation()">
+      <h3>Add Transition</h3>
+      <p id="modal-desc"></p>
+      <label>Symbol(s) <span class="hint">(comma-separated; use ε for epsilon)</span></label>
+      <div style="display:flex; gap:6px; align-items:center; margin-bottom:10px;">
+        <input type="text" id="modal-symbol" placeholder="0,1 or ε" autofocus style="flex:1"/>
+        <button onclick="document.getElementById('modal-symbol').value += 'ε'"
+          style="background:#c97c2a; color:#fff; border:none; border-radius:5px;
+          padding:8px 12px; font-family:'JetBrains Mono',monospace; font-weight:700;
+          font-size:0.9rem; cursor:pointer;">ε</button>
+      </div>
+      <div class="modal-btns">
+        <button class="btn-primary" onclick="confirmTransition()">Add</button>
+        <button class="btn-ghost" onclick="closeModal()">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script src="automata.js"></script>
+</body>
+</html>
